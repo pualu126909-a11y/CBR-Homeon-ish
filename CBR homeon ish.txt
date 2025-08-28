@@ -1,0 +1,382 @@
+import React, { useMemo, useState } from "react";
+
+// --- Mock data --------------------------------------------------------------
+const PROPERTIES = [
+  {
+    id: 1,
+    title: "Modern 2BR Apartment in Braddon",
+    location: "Braddon, ACT 2612",
+    price: 720000,
+    bed: 2,
+    bath: 2,
+    car: 1,
+    type: "Apartment",
+    tag: "New",
+    image: "https://picsum.photos/seed/braddon/800/600",
+  },
+  {
+    id: 2,
+    title: "Family Home Near Lake Ginninderra",
+    location: "Belconnen, ACT 2617",
+    price: 1150000,
+    bed: 4,
+    bath: 2,
+    car: 2,
+    type: "House",
+    tag: "Open Sat",
+    image: "https://picsum.photos/seed/belco/800/600",
+  },
+  {
+    id: 3,
+    title: "Townhouse Close to ANU",
+    location: "Turner, ACT 2612",
+    price: 890000,
+    bed: 3,
+    bath: 2,
+    car: 1,
+    type: "Townhouse",
+    tag: "Auction",
+    image: "https://picsum.photos/seed/turner/800/600",
+  },
+  {
+    id: 4,
+    title: "Stylish Studio with City Views",
+    location: "Civic, ACT 2601",
+    price: 460000,
+    bed: 1,
+    bath: 1,
+    car: 0,
+    type: "Studio",
+    tag: "Price Drop",
+    image: "https://picsum.photos/seed/civic/800/600",
+  },
+  {
+    id: 5,
+    title: "Low-Maintenance Villa",
+    location: "Woden, ACT 2606",
+    price: 760000,
+    bed: 2,
+    bath: 1,
+    car: 1,
+    type: "Villa",
+    tag: "New",
+    image: "https://picsum.photos/seed/woden/800/600",
+  },
+  {
+    id: 6,
+    title: "Executive Penthouse Level",
+    location: "Kingston Foreshore, ACT 2604",
+    price: 1680000,
+    bed: 3,
+    bath: 2,
+    car: 2,
+    type: "Apartment",
+    tag: "Waterfront",
+    image: "https://picsum.photos/seed/kingston/800/600",
+  },
+];
+
+const TYPES = ["Any", "House", "Apartment", "Townhouse", "Villa", "Studio"];
+
+// --- Utility ---------------------------------------------------------------
+const formatMoney = (n) =>
+  n.toLocaleString(undefined, { style: "currency", currency: "AUD", maximumFractionDigits: 0 });
+
+// --- Components ------------------------------------------------------------
+function Stat({ label, value }) {
+  return (
+    <div className="rounded-2xl bg-white/70 backdrop-blur p-4 shadow-sm border">
+      <div className="text-2xl font-bold">{value}</div>
+      <div className="text-sm text-gray-600">{label}</div>
+    </div>
+  );
+}
+
+function Chip({ active, children, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        "px-3 py-1.5 rounded-full border text-sm transition shadow-sm " +
+        (active ? "bg-black text-white border-black" : "bg-white hover:bg-gray-50")
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+function Card({ item }) {
+  return (
+    <div className="group rounded-2xl border overflow-hidden bg-white shadow-sm hover:shadow-md transition">
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <img src={item.image} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition" />
+        <div className="absolute left-3 top-3">
+          <span className="text-xs px-2 py-1 rounded-full bg-white/90 border shadow-sm">{item.tag}</span>
+        </div>
+      </div>
+      <div className="p-4 space-y-2">
+        <div className="text-lg font-semibold leading-tight">{item.title}</div>
+        <div className="text-sm text-gray-600">{item.location}</div>
+        <div className="flex items-center gap-3 text-sm">
+          <span>🛏 {item.bed}</span>
+          <span>🛁 {item.bath}</span>
+          <span>🚗 {item.car}</span>
+          <span className="ml-auto font-semibold">{formatMoney(item.price)}</span>
+        </div>
+        <div className="text-xs text-gray-500">{item.type}</div>
+      </div>
+    </div>
+  );
+}
+
+// --- Main ------------------------------------------------------------------
+export default function HomeOnClone() {
+  const [query, setQuery] = useState("");
+  const [type, setType] = useState("Any");
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
+  const [quick, setQuick] = useState("All");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let rows = PROPERTIES.filter((p) => {
+      const matchQ = !q || [p.title, p.location, p.type].join(" ").toLowerCase().includes(q);
+      const matchT = type === "Any" || p.type === type;
+      const mMin = min === "" || p.price >= Number(min);
+      const mMax = max === "" || p.price <= Number(max);
+      return matchQ && matchT && mMin && mMax;
+    });
+
+    if (quick === "New") rows = rows.filter((p) => p.tag === "New");
+    if (quick === "Auction") rows = rows.filter((p) => p.tag === "Auction");
+    if (quick === "<$800k") rows = rows.filter((p) => p.price < 800000);
+
+    return rows;
+  }, [query, type, min, max, quick]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-white">
+      {/* Top Nav */}
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
+          <div className="flex items-center gap-2 font-extrabold text-xl">
+            <span className="inline-grid place-items-center w-8 h-8 rounded-xl bg-amber-500 text-white">H</span>
+            <span>HomeOn‑ish</span>
+          </div>
+          <nav className="hidden md:flex items-center gap-6 text-sm text-gray-700">
+            <a href="#explore" className="hover:text-black">Explore</a>
+            <a href="#featured" className="hover:text-black">Featured</a>
+            <a href="#tips" className="hover:text-black">Buyer Tips</a>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <button className="px-3 py-1.5 rounded-full text-sm border hover:bg-gray-50">Sign in</button>
+            <button className="px-3 py-1.5 rounded-full text-sm bg-black text-white">List a property</button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 py-10 md:py-16">
+          <div className="grid md:grid-cols-2 gap-8 items-center">
+            <div>
+              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">
+                Find homes you love in <span className="text-amber-600">Canberra</span>
+              </h1>
+              <p className="mt-3 text-gray-600 max-w-prose">
+                Search houses, apartments and townhomes across ACT. Clean UI, fast filters, zero distractions — a minimal MVP inspired by the HomeOn experience.
+              </p>
+
+              {/* Search card */}
+              <div className="mt-6 p-4 rounded-2xl bg-white shadow border space-y-3">
+                <div className="grid md:grid-cols-4 gap-3">
+                  <input
+                    className="border rounded-xl px-3 py-2 w-full"
+                    placeholder="Suburb, address, keyword"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <select className="border rounded-xl px-3 py-2" value={type} onChange={(e) => setType(e.target.value)}>
+                    {TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="border rounded-xl px-3 py-2"
+                    placeholder="Min price (AUD)"
+                    inputMode="numeric"
+                    value={min}
+                    onChange={(e) => setMin(e.target.value.replace(/[^0-9]/g, ""))}
+                  />
+                  <input
+                    className="border rounded-xl px-3 py-2"
+                    placeholder="Max price (AUD)"
+                    inputMode="numeric"
+                    value={max}
+                    onChange={(e) => setMax(e.target.value.replace(/[^0-9]/g, ""))}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { k: "All", label: "All" },
+                    { k: "New", label: "New" },
+                    { k: "Auction", label: "Auction" },
+                    { k: "<$800k", label: "<$800k" },
+                  ].map((c) => (
+                    <Chip key={c.k} active={quick === c.k} onClick={() => setQuick(c.k)}>
+                      {c.label}
+                    </Chip>
+                  ))}
+                  <button
+                    onClick={() => {
+                      setQuery("");
+                      setType("Any");
+                      setMin("");
+                      setMax("");
+                      setQuick("All");
+                    }}
+                    className="ml-auto text-sm underline"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className="mt-6 grid grid-cols-3 gap-3">
+                <Stat label="Daily updates" value="1,200+" />
+                <Stat label="Avg. time to find" value="21 days" />
+                <Stat label="Neighbourhoods" value="25+" />
+              </div>
+            </div>
+
+            <div className="relative">
+              <div className="rounded-3xl overflow-hidden border shadow-xl">
+                <img
+                  src="https://picsum.photos/seed/canberra/1000/800"
+                  alt="Canberra skyline"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="absolute -bottom-4 -left-4 bg-white border shadow rounded-2xl p-3 hidden md:block">
+                <div className="text-sm font-semibold">Trending suburbs</div>
+                <div className="text-xs text-gray-600">Braddon • Turner • Kingston • Belconnen</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Explore categories */}
+      <section id="explore" className="max-w-6xl mx-auto px-4 py-10">
+        <h2 className="text-2xl font-bold mb-4">Explore by home type</h2>
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+          {TYPES.filter((t) => t !== "Any").map((t) => (
+            <button
+              key={t}
+              onClick={() => setType(t)}
+              className="rounded-2xl border bg-white px-4 py-6 text-center hover:shadow-sm"
+            >
+              <div className="text-2xl mb-2">🏠</div>
+              <div className="text-sm font-medium">{t}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured listings */}
+      <section id="featured" className="max-w-6xl mx-auto px-4 py-10">
+        <div className="flex items-end justify-between mb-4">
+          <div>
+            <h2 className="text-2xl font-bold">Featured listings</h2>
+            <p className="text-sm text-gray-600">A small sample dataset for MVP demo purposes.</p>
+          </div>
+          <button className="text-sm underline">See all</button>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border bg-white p-6 text-center text-gray-600">
+            No results. Try clearing filters.
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map((p) => (
+              <Card key={p.id} item={p} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Tips */}
+      <section id="tips" className="max-w-6xl mx-auto px-4 py-10">
+        <div className="grid md:grid-cols-3 gap-4">
+          <div className="rounded-2xl border bg-white p-5">
+            <div className="text-xs font-semibold text-amber-600">GUIDE</div>
+            <div className="text-lg font-bold mt-1">How auctions work in ACT</div>
+            <p className="text-sm text-gray-600 mt-2">Understand reserve prices, bidder paddles and cooling‑off rules before auction day.</p>
+            <button className="mt-3 text-sm underline">Read more</button>
+          </div>
+          <div className="rounded-2xl border bg-white p-5">
+            <div className="text-xs font-semibold text-amber-600">CHECKLIST</div>
+            <div className="text-lg font-bold mt-1">First‑home buyer steps</div>
+            <p className="text-sm text-gray-600 mt-2">From finance pre‑approval to settlement — a simple 6‑step path to your keys.</p>
+            <button className="mt-3 text-sm underline">Read more</button>
+          </div>
+          <div className="rounded-2xl border bg-white p-5">
+            <div className="text-xs font-semibold text-amber-600">INSIGHT</div>
+            <div className="text-lg font-bold mt-1">Where rents are falling</div>
+            <p className="text-sm text-gray-600 mt-2">Track weekly rent changes across Canberra suburbs to time your move.</p>
+            <button className="mt-3 text-sm underline">Read more</button>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA banner */}
+      <section className="max-w-6xl mx-auto px-4 pb-16">
+        <div className="rounded-3xl border bg-gradient-to-r from-amber-100 to-amber-50 p-8 flex flex-col md:flex-row items-center gap-6">
+          <div className="flex-1">
+            <div className="text-2xl font-bold">List your property for free</div>
+            <div className="text-gray-700">Create a basic listing in minutes. Upgrade later when you need more features.</div>
+          </div>
+          <button className="px-5 py-3 rounded-full bg-black text-white">Get started</button>
+        </div>
+      </section>
+
+      <footer className="border-t bg-white">
+        <div className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-4 gap-6 text-sm">
+          <div>
+            <div className="font-extrabold text-lg">HomeOn‑ish</div>
+            <div className="text-gray-600 mt-2">A lightweight Canberra property search MVP for demos and testing.</div>
+          </div>
+          <div>
+            <div className="font-semibold">For buyers</div>
+            <ul className="mt-2 space-y-1 text-gray-600">
+              <li>Browse listings</li>
+              <li>Saved searches</li>
+              <li>Inspection planner</li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-semibold">For agents</div>
+            <ul className="mt-2 space-y-1 text-gray-600">
+              <li>Advertise</li>
+              <li>Leads</li>
+              <li>Branding</li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-semibold">Company</div>
+            <ul className="mt-2 space-y-1 text-gray-600">
+              <li>About</li>
+              <li>Privacy</li>
+              <li>Contact</li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t py-4 text-center text-xs text-gray-500">© {new Date().getFullYear()} HomeOn‑ish — MVP demo</div>
+      </footer>
+    </div>
+  );
+}
